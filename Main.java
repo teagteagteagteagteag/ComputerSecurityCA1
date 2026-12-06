@@ -1,4 +1,4 @@
-package org.example;
+package week10;
 
 import java.io.File;
 import java.util.Scanner;
@@ -12,13 +12,10 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.security.spec.KeySpec;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
-
-
 
 // FORGOT TO ADD ALL SOURCES IVE USED !!
 
@@ -39,8 +36,11 @@ public class Main {
     private static final String SALT = "superduperawesome-secretsalt-thatnobodywill-evercrack!!!!"; // salt
 
     // menu / main
-    public static void main(String [] args) throws IOException, InvalidAlgorithmParameterException, NoSuchPaddingException, IllegalBlockSizeException, NoSuchAlgorithmException, InvalidKeySpecException, BadPaddingException, InvalidKeyException {
+    public static void main(String[] args) throws IOException, InvalidAlgorithmParameterException, NoSuchPaddingException, IllegalBlockSizeException, NoSuchAlgorithmException, InvalidKeySpecException, BadPaddingException, InvalidKeyException {
         Scanner keyboard = new Scanner(System.in);
+
+      // debug File folder = new File(".");
+      // debug for (File file : folder.listFiles()) System.out.println(file.getName());
 
         int choice = 0;
         boolean isActive = true;
@@ -144,86 +144,89 @@ public class Main {
                             System.out.println(decryptedText);
                         }
                     }
-                }
-
-                    else if (choice == 3) {
+                } else if (choice == 3) {
                     isActive = false;
                     System.out.println("Exiting...");
 
-                } else{
+                } else {
                     System.out.println("\nInvalid input.\n");
-            }
-            }
-        else {
+                }
+            } else {
 
-            System.out.println("Please enter a number.");
-            keyboard.nextLine(); // clears the invalid input
+                System.out.println("Please enter a number.");
+                keyboard.nextLine(); // clears the invalid input
+            }
+
         }
-
-    }
     }
 
 
     // encryption method
-    public static String encrypt(String inputString) throws NoSuchAlgorithmException, InvalidKeySpecException, NoSuchPaddingException, InvalidAlgorithmParameterException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
-        // creating the byte array
+    // rewriting this entirely as i believe it was too close to the sample code from geeksforgeeks, https://www.geeksforgeeks.org/java/what-is-java-aes-encryption-and-decryption/
+    public static String encrypt(String inputString) {
         try {
-        byte[] iv = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-        IvParameterSpec ivspec = new IvParameterSpec(iv);
+            // creating the initialisation vector
+            IvParameterSpec initialVector = new IvParameterSpec(new byte[16]); // 16 bytes as this is aes
 
-        // generating the secret key with the secret key factory method bundled with the javax imports
-        SecretKeyFactory keyfact = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-        // creation of the keyspec / key specification (A (transparent) specification of the key material that constitutes a cryptographic key.) -- https://docs.oracle.com/javase/8/docs/api/java/security/spec/KeySpec.html has this definition
-        KeySpec spec = new PBEKeySpec(SECRET_KEY.toCharArray(), SALT.getBytes(), 65536, 256);
-        // takes the password and salt information stored in spec and uses the secret key factory to generate a secret key
-        SecretKey tmp = keyfact.generateSecret(spec);
-        // takes the generated key and converts it into a format that Java's AES encryption system can understand.
-        SecretKeySpec secretKey = new SecretKeySpec(tmp.getEncoded(), "AES");
+            // convert the password and salt into an AES key
+            PBEKeySpec passwordSpec = new PBEKeySpec(SECRET_KEY.toCharArray(), SALT.getBytes(StandardCharsets.UTF_8), 65536, 256);
+            SecretKey generatedKey = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(passwordSpec); // selecting the algorithm
+            SecretKeySpec aesKey = new SecretKeySpec(generatedKey.getEncoded(), "AES"); // aes key object
 
-        // creating a cipher object
-        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
-        // initialising the cipher for encryption
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey, ivspec);
+            // configuring the encryption process
+            Cipher encryption = Cipher.getInstance("AES/CBC/PKCS5Padding");
+            encryption.init(Cipher.ENCRYPT_MODE, aesKey, initialVector);
 
-        return Base64.getEncoder().encodeToString(
-                cipher.doFinal(inputString.getBytes(StandardCharsets.UTF_8)));
-    }
-        // catching the error if encryption fails. this again avoids the entire program from just crashing and breaking on the user.
-    catch (Exception e) {
-        System.out.println("Error during encryption: " + e.toString()); // error message
-        return null; // return nothing as a result.
+            // encrypt and encode the resulting bytes
+            byte[] plainBytes = inputString.getBytes(StandardCharsets.UTF_8);
+            byte[] encryptedBytes = encryption.doFinal(plainBytes);
+
+            return Base64.getEncoder().encodeToString(encryptedBytes);
+
+            // error catching
+        }
+
+        catch (Exception error) {
+            System.out.println("Encryption failed: " + error.getMessage());
+            return null; // returns null if failed
         }
     }
 
 
-    // decryption method
+    // again rewrote the entire decryption a bit as i thought it was too close to the resources i have used, and didnt wish to continue using that code
+    // functions pretty much the same.
     public static String decrypt(String encryptedString) {
-    try {
-        // creating the same iv used for encryption
-        byte[] iv = new byte[16];
-        IvParameterSpec ivspec = new IvParameterSpec(iv);
 
-        // generating the secret key using the same key and salt
-        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-        KeySpec spec = new PBEKeySpec(SECRET_KEY.toCharArray(), SALT.getBytes(), 65536, 256);
-        SecretKey tmp = factory.generateSecret(spec);
-        SecretKeySpec secretKey = new SecretKeySpec(tmp.getEncoded(), "AES");
+        try {
+            // recreate the initialisation vector
+            IvParameterSpec initialVector = new IvParameterSpec(new byte[16]);
 
-        // setting up the cipher to decrypt using AES
-        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, ivspec);
+            // generate the AES key from the original password
+            PBEKeySpec passwordSpec = new PBEKeySpec(SECRET_KEY.toCharArray(), SALT.getBytes(StandardCharsets.UTF_8), 65536, 256);
+            SecretKey generatedKey = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(passwordSpec);
+            SecretKeySpec aesKey = new SecretKeySpec(generatedKey.getEncoded(), "AES");
 
-        // decoding the encrypted text
-        byte[] decodedText = Base64.getDecoder().decode(encryptedString);
+            // preparing and creating the cipher for decryption
+            Cipher decryption = Cipher.getInstance("AES/CBC/PKCS5Padding");
+            decryption.init(Cipher.DECRYPT_MODE, aesKey, initialVector);
 
-        // decrypting the text and converting it back into a string
-        return new String(cipher.doFinal(decodedText), StandardCharsets.UTF_8);
+            // converting the base64 input back into encrypted bytes
+            byte[] encryptedBytes = Base64.getDecoder().decode(encryptedString);
 
-    } catch (Exception e) {
-        System.out.println("Error during decryption: " + e.getMessage());
-        return null;
+            // restore the original text
+            byte[] originalBytes = decryption.doFinal(encryptedBytes);
+            return new String(originalBytes, StandardCharsets.UTF_8);
+
+            // error catching
+        }
+        catch (Exception error) {
+            System.out.println("Decryption failed: " + error.getMessage());
+            return null; // again returns null if failed
+        }
     }
 }
-}
+
+
+
 
 
