@@ -19,6 +19,20 @@ import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 
 
+
+// FORGOT TO ADD ALL SOURCES IVE USED !!
+
+// https://www.geeksforgeeks.org/java/what-is-java-aes-encryption-and-decryption/ -- major help with the ivpara for cbc, and the secret + salt, made me understand how it works
+// https://www.baeldung.com/java-aes-encryption-decryption -- CBC help
+// https://www.youtube.com/watch?v=LtUU8Q3rgjM -- helped greatly with the creation of ciphers
+// https://docs.oracle.com/middleware/1213/idm/crypto-fips-api-ref/oracle/security/crypto/core/AES.html -- for most of the classes/imports and how they work
+// https://mojoauth.com/security-guides/aes-256-encryption--java -- simple example
+
+// all of the above were used to aid me within this project.
+// menu code was taken from an older java encryption program i had
+
+// was not able to have the user input valid keys as the code kept bugging out on me, alongside creating new files.
+
 public class Main {
     // creating the secret key and salt. both are finals due to not needing to change their values.
     private static final String SECRET_KEY = "superdupersecret-keythatnobodywill-everguess"; // key
